@@ -1,0 +1,43 @@
+
+name: Kaohsiung Event Notifications
+
+on:
+  schedule:
+    # 每 3 小時檢查一次（台灣時間）
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-events:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取得專案程式
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 設定 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安裝套件
+        run: pip install -r requirements.txt
+
+      - name: 執行活動檢查與通知
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          RUN_DAILY_DIGEST: ${{ github.event.schedule == '0 */3 * * *' && 'true' || 'false' }}
+        run: python notify.py
+
+      - name: 儲存活動通知紀錄
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/notification_state.json
+          git diff --cached --quiet || git commit -m "Update event notification state"
+          git push
