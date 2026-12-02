@@ -262,7 +262,8 @@ def _tourism_row_to_event(row: dict):
 
         if extra:
             event["description"] = (
-                event["description"] + "；" + "
+                event["description"] + "；" + "\n".join(extra)
+            )
 
 
 
