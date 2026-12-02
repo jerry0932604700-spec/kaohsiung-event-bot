@@ -335,18 +335,28 @@ else:
                 if ed and ed!=sd: dt+=f" ～ {ed:%Y/%m/%d}"
             with st.container(border=True):
                 st.markdown(f"<div class='event-title'>{i}. {html.escape(e.get('name','未命名活動'))}</div>",unsafe_allow_html=True)
-                a,b=st.columns(2)
-                a.write(f"**分類：** {e.get('type','其他活動')}")
-                b.write(f"**日期：** {dt}")
-                a.write(f"**地點：** {e.get('place','詳見公告')}")
-                b.write(f"**費用：** {e.get('price','請查看公告')}")
-                st.write(f"**地址：** {e.get('address') or '詳見官方公告'}")
-                st.write(f"**活動介紹：** {e.get('description','')[:400]}")
-                st.caption(f"資料來源：{e.get('source','')}")
-                if e.get("url"): st.markdown(f"[查看來源／官方公告]({e['url']})")
+            a, b = st.columns(2)
+            a.write(f"**分類：** {e.get('type', '其他活動')}")
+            b.write(f"**日期：** {dt}")
+            a.write(f"**地點：** {e.get('place', '詳見公告')}")
+            b.write(f"**費用：** {e.get('price', '請查看公告')}")
+            st.write(f"**地址：** {e.get('address') or '詳見官方公告'}")
+            st.write(f"**活動介紹：** {e.get('description', '')[:400]}")
+            st.caption(f"資料來源：{e.get('source', '')}")
+
+            if e.get("url"):
+                st.markdown(f"[查看來源／官方公告]({e['url']})")
+
         st.caption("提醒：活動日期、票價、報名資格及是否取消，請以主辦單位最新公告為準。")
+
 
 with st.expander("📚 資料來源與更新原則"):
     st.markdown("""
-- [高雄旅遊網活動資料（政府資料開放平台）](https://data.gov.tw/dataset/138185)：本系統使用高雄旅遊網活動資料介接。
-- [文化部 iCulture 藝文活動](https://data.gov.tw/dataset/6012)：用於補充高雄藝文活動資訊。
+- [高雄旅遊網活動資料](https://data.gov.tw/dataset/138185)：高雄旅遊網活動資料介接。
+- [文化部 iCulture 藝文活動](https://data.gov.tw/dataset/6012)：補充高雄藝文活動資訊。
+- [文化部展覽資訊](https://cloud.culture.tw/)：補充展覽類活動。
+- 系統預設每 5 分鐘重新檢查資料來源。
+- API 暫時故障時，保留上次成功取得的資料。
+""")
+
+st.caption("本系統為活動資訊彙整工具，非主辦單位；請以活動主辦單位最新公告為準。")
