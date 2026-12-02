@@ -223,7 +223,10 @@ def request_with_retry(url: str):
             last_error = exc
             if attempt < RETRY_COUNT:
                 time.sleep(1.2 * (attempt + 1))
-    raise RuntimeError(f"連線失敗：{last_error}")def _tourism_row_to_event(row: dict):
+    raise RuntimeError(f"連線失敗：{last_error}")
+
+    
+    def _tourism_row_to_event(row: dict):
     """將觀光局資料欄位轉成統一活動格式。"""
     name = pick(row, "Name", "EventName", "活動名稱", "title")
     if not name:
