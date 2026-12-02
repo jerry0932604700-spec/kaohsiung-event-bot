@@ -2,9 +2,11 @@
 name: Kaohsiung Event Notifications
 
 on:
-  schedule:
-    # 每 3 小時檢查一次（台灣時間）
-    - cron: "0 */3 * * *"
+    schedule:
+    # 每天台灣時間 08:00 發送每日摘要
+    - cron: "0 0 * * *"
+    # 其他時間每 3 小時檢查一次新活動
+    - cron: "0 3,6,9,12,15,18,21 * * *"
   workflow_dispatch:
 
 permissions:
@@ -31,7 +33,7 @@ jobs:
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          RUN_DAILY_DIGEST: ${{ github.event.schedule == '0 */3 * * *' && 'true' || 'false' }}
+                    RUN_DAILY_DIGEST: ${{ github.event.schedule == '0 0 * * *' && 'true' || 'false' }}
         run: python notify.py
 
       - name: 儲存活動通知紀錄
