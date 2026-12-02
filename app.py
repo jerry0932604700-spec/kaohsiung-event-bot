@@ -460,10 +460,20 @@ def deduplicate(events):
     return list(result.values())
     
     
-    def save_json(path: Path, payload):
+def save_json(path: Path, payload):
     temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    temp.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8"
+    )
     temp.replace(path)
+
+
+def read_json(path: Path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return default
 
 
 def read_json(path: Path, default):
