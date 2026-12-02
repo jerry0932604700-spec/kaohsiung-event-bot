@@ -226,11 +226,12 @@ def request_with_retry(url: str):
     raise RuntimeError(f"連線失敗：{last_error}")
 
     
-    def _tourism_row_to_event(row: dict):
+def _tourism_row_to_event(row: dict):
     """將觀光局資料欄位轉成統一活動格式。"""
     name = pick(row, "Name", "EventName", "活動名稱", "title")
     if not name:
         return None
+
     event = normalize_event(
         name,
         pick(row, "Start", "StartDate", "StartDateTime", "startDate"),
@@ -242,7 +243,9 @@ def request_with_retry(url: str):
         pick(row, "Map", "WebsiteURL", "URL", "Website", "url"),
         "高雄旅遊網（觀光局）",
         pick(row, "Class1", "Class2", "ActivityClass", "category"),
-        raw=str(row))
+        raw=str(row)
+    )
+
     if event:
         event["url"] = event["url"] or TOURISM_HOME
         extra = []
@@ -256,8 +259,12 @@ def request_with_retry(url: str):
             value = clean_text(pick(row, *keys))
             if value and value not in event["description"]:
                 extra.append(f"{label}：{value}")
+
         if extra:
-            event["description"] = (event["description"] + "；" + "；".join(extra))[:1500]
+            event["description"] = (
+                event["description"] + "；" + "；".join(extra)
+            )[:1500]
+
     return event
 
 
