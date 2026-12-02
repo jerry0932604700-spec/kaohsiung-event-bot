@@ -457,7 +457,10 @@ def deduplicate(events):
                 old[field] = event[field]
         sources = set(old["source"].split("、")) | set(event["source"].split("、"))
         old["source"] = "、".join(sorted(sources))
-    return list(result.values())def save_json(path: Path, payload):
+    return list(result.values())
+    
+    
+    def save_json(path: Path, payload):
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     temp.replace(path)
