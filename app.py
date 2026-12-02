@@ -277,7 +277,7 @@ def _tourism_row_to_event(row: dict):
 
 
 
-處理時間為 15s
+st.write("處理時間為 15s")
 
 
 
