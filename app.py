@@ -106,5 +106,3 @@ def parse_date(value: Any):
             return date(y + 1911 if y < 1911 else y, int(m.group(2)), int(m.group(3)))
         except ValueError:
             return None
-
-⋮⋮⋮⋮⋮⋮⋮⋮
