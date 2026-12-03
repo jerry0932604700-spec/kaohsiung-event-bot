@@ -79,6 +79,3 @@ def fetch_events_from_supabase() -> list[dict]:
             "confidence_status": str(row.get("confidence_status") or "needs_confirmation"),
         })
     return output
-
-
-⋮⋮⋮⋮⋮⋮⋮⋮
