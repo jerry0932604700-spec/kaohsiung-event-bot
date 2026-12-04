@@ -412,11 +412,22 @@ def supabase_headers():
 
 def sync_to_supabase(events):
     base_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
-    print("Supabase 網址主機：", urlparse(base_url).netloc)
-    print("Supabase API 路徑：", urlparse(base_url).path)
 
     if not base_url:
         raise RuntimeError("找不到 SUPABASE_URL。")
+
+    # 如果網址已經包含 /rest/v1，就先移除，避免重複加入
+    if base_url.endswith("/rest/v1"):
+        base_url = base_url[:-len("/rest/v1")]
+
+    print("Supabase 網址主機：", urlparse(base_url).netloc)
+    print("Supabase API 路徑：", urlparse(base_url).path)
+    print("整理後的 Supabase 網址：", base_url)
+
+    headers = supabase_headers()
+    inserted = 0
+    updated = 0
+    skipped = 0
 
     headers = supabase_headers()
     inserted = 0
