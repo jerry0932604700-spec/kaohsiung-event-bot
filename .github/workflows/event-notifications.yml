@@ -1,42 +1,24 @@
 
-name: Kaohsiung Event Notifications
+name: Kaohsiung Event System Health Check
 
 on:
-  schedule:
-    - cron: "0 0 * * *"
-    - cron: "0 3,6,9,12,15,18,21 * * *"
   workflow_dispatch:
-
-permissions:
-  contents: write
+  schedule:
+    - cron: "17,47 * * * *"
 
 jobs:
-  check-events:
+  check:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 5
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Run event notifications
+      - run: pip install -r requirements.txt
+      - name: Check Supabase and Discord
         env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          RUN_DAILY_DIGEST: ${{ github.event.schedule == '0 0 * * *' && 'true' || 'false' }}
         run: python notify.py
-
-      - name: Save notification state
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/notification_state.json
-          git diff --cached --quiet || git commit -m "Update event notification state"
-          git push
