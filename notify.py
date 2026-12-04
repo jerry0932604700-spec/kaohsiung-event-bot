@@ -435,7 +435,7 @@ def sync_to_supabase(events):
             timeout=20,
         )
 
-                print("實際查詢網址：", query.url)
+        print("實際查詢網址：", query.url)
         print("HTTP 狀態：", query.status_code)
         print("回應 Content-Type：", query.headers.get("Content-Type"))
         print("重新導向紀錄：", [
