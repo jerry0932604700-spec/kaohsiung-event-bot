@@ -18,6 +18,7 @@ import re
 import html
 import hashlib
 import requests
+from urllib.parse import urlparse
 import xml.etree.ElementTree as ET
 
 from datetime import datetime, date, time
