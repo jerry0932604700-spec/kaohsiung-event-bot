@@ -426,7 +426,6 @@ def sync_to_supabase(events):
         # 查詢相同 source_key，避免重複新增
         query = requests.get(
             f"{base_url}/rest/v1/events",
-            print("實際 Supabase API 網址：", f"{base_url}/rest/v1/events")
             params={
                 "select": "id,confidence_status,event_status",
                 "source_key": f"eq.{source_key}",
