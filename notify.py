@@ -411,6 +411,8 @@ def supabase_headers():
 
 def sync_to_supabase(events):
     base_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+    print("Supabase 網址主機：", urlparse(base_url).netloc)
+    print("Supabase API 路徑：", urlparse(base_url).path)
 
     if not base_url:
         raise RuntimeError("找不到 SUPABASE_URL。")
