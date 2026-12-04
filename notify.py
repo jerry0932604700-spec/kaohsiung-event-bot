@@ -408,6 +408,7 @@ def supabase_headers():
     }
 
 
+
 def sync_to_supabase(events):
     base_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
 
@@ -422,7 +423,7 @@ def sync_to_supabase(events):
     for event in events:
         source_key = event["source_key"]
 
-        # 先查詢相同 source_key，避免重複新增。
+        # 查詢相同 source_key，避免重複新增
         query = requests.get(
             f"{base_url}/rest/v1/events",
             params={
@@ -433,22 +434,23 @@ def sync_to_supabase(events):
             headers=headers,
             timeout=20,
         )
+
+        print("Supabase 查詢 HTTP 狀態：", query.status_code)
+        print("Supabase 回應內容：", query.text[:1000])
+
         query.raise_for_status()
-       print("Supabase 查詢 HTTP 狀態：", query.status_code)
-print("Supabase 回應內容：", query.text[:1000])
 
-query.raise_for_status()
-
-try:
-    existing = query.json()
-except ValueError as exc:
-    raise RuntimeError(
-        "Supabase 回傳內容不是有效 JSON，請檢查上方 HTTP 狀態與回應內容。"
-    ) from exc
+        try:
+            existing = query.json()
+        except ValueError as exc:
+            raise RuntimeError(
+                "Supabase 回傳內容不是有效 JSON，請檢查上方 HTTP 狀態與回應內容。"
+            ) from exc
 
         if existing:
-            # 若舊資料已經由管理者確認，不用新資料覆蓋其確認狀態。
+            # 已由管理者確認的資料，不覆蓋確認狀態
             old = existing[0]
+
             if old.get("confidence_status") in [
                 "official_confirmed", "cross_verified"
             ]:
@@ -473,23 +475,18 @@ except ValueError as exc:
                 timeout=20,
             )
 
-            if result.status_code in (200, 201):
-                inserted += 1
-            elif result.status_code == 409:
+            if result.status_code == 409:
                 skipped += 1
-                print(f"略過重複資料：{event['title']}")
-            else:
-                print(
-                    f"寫入失敗：{event['title']} "
-                    f"HTTP {result.status_code} "
-                    f"{result.text[:300]}"
-                )
-                result.raise_for_status()
+                continue
 
-    print(
-        f"Supabase 同步完成：新增 {inserted} 筆、"
-        f"更新 {updated} 筆、略過 {skipped} 筆"
-    )
+            result.raise_for_status()
+            inserted += 1
+
+    print("Supabase 同步完成")
+    print(f"新增：{inserted} 筆")
+    print(f"更新：{updated} 筆")
+    print(f"略過：{skipped} 筆")
+
 
 
 def main():
