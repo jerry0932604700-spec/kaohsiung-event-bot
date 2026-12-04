@@ -434,7 +434,17 @@ def sync_to_supabase(events):
             timeout=20,
         )
         query.raise_for_status()
-        existing = query.json()
+       print("Supabase 查詢 HTTP 狀態：", query.status_code)
+print("Supabase 回應內容：", query.text[:1000])
+
+query.raise_for_status()
+
+try:
+    existing = query.json()
+except ValueError as exc:
+    raise RuntimeError(
+        "Supabase 回傳內容不是有效 JSON，請檢查上方 HTTP 狀態與回應內容。"
+    ) from exc
 
         if existing:
             # 若舊資料已經由管理者確認，不用新資料覆蓋其確認狀態。
