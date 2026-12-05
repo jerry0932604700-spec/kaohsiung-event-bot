@@ -537,12 +537,57 @@ def main():
         except Exception as error:
             print(f"來源失敗：{name}｜{type(error).__name__}: {error}")
 
-    # 依 source_key 去除同一批次重複活動。
-    unique = {}
+       # 檢查不同來源是否有相同 source_key
+    grouped = {}
+
     for event in all_events:
-        unique[event["source_key"]] = event
+        key = event["source_key"]
+
+        if key not in grouped:
+            grouped[key] = []
+
+        grouped[key].append(event)
+
+    # 顯示重複資料，方便確認是否誤刪不同活動
+    duplicate_count = 0
+
+    print("\n========== 重複活動檢查 ==========")
+
+    for key, records in grouped.items():
+        if len(records) > 1:
+            duplicate_count += len(records) - 1
+
+            print("\n發現相同識別碼：")
+            for record in records:
+                print(
+                    "活動：", record["title"],
+                    "| 日期：", record["date_text"],
+                    "| 場地：", record["venue_name"],
+                    "| 來源：", record["source_name"],
+                )
+
+    # 暫時維持原本去重複方式
+    unique = {}
+
+    for key, records in grouped.items():
+        # 優先保留資料較完整的紀錄
+        records.sort(
+            key=lambda item: (
+                bool(item.get("official_url")),
+                bool(item.get("address")),
+                bool(item.get("description")),
+            ),
+            reverse=True,
+        )
+
+        unique[key] = records[0]
 
     events = list(unique.values())
+
+    print("\n========== 去重複統計 ==========")
+    print(f"原始資料：{len(all_events)} 筆")
+    print(f"重複資料多出：{duplicate_count} 筆")
+    print(f"去重複後：{len(events)} 筆")
 
     print(f"本次整理完成：共 {len(events)} 筆不重複活動")
 
