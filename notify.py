@@ -22,6 +22,7 @@ from urllib.parse import urlparse
 import xml.etree.ElementTree as ET
 
 from datetime import datetime, date, time
+from time import sleep
 from zoneinfo import ZoneInfo
 
 
@@ -254,11 +255,49 @@ def make_event(
 
 
 def request_json(url):
-    response = requests.get(
-        url, headers=HEADERS, timeout=25
-    )
-    response.raise_for_status()
-    return response.json()
+    max_retries = 3
+
+    for attempt in range(1, max_retries + 1):
+        try:
+            print(
+                f"正在連線文化部 API："
+                f"第 {attempt}/{max_retries} 次"
+            )
+
+            response = requests.get(
+                url,
+                headers=HEADERS,
+                timeout=(15, 90),
+            )
+
+            response.raise_for_status()
+
+            payload = response.json()
+
+            print("文化部 API 連線成功")
+            return payload
+
+        except requests.exceptions.RequestException as error:
+            print(
+                f"文化部 API 連線失敗："
+                f"第 {attempt} 次｜{error}"
+            )
+
+            if attempt < max_retries:
+                wait_seconds = attempt * 10
+
+                print(
+                    f"等待 {wait_seconds} 秒後重新連線..."
+                )
+
+                sleep(wait_seconds)
+
+            else:
+                raise
+
+        except ValueError as error:
+            print(f"文化部 API 回傳資料格式錯誤：{error}")
+            raise
 
 
 def walk_dicts(value):
