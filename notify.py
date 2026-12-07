@@ -1,108 +1,35 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-# -*- coding: utf-8 -*-
-"""GitHub Actions 活動通知：定期偵測新活動，並發送每日摘要。"""
-import os, re, json, hashlib, html
-from datetime import date, datetime
+"""Explicit opt-in notifications; skips new candidate rows and stale core snapshot."""
+import argparse,json,requests
 from pathlib import Path
-from zoneinfo import ZoneInfo
-import requests
+from datetime import datetime,timezone,timedelta
+from integrations import config,publish
+from refresh import read,DATA
 
-TZ = ZoneInfo("Asia/Taipei")
-DATA = Path("data")
-STATE = DATA / "notification_state.json"
-TOURISM_API = "https://khh.travel/zh-tw/OpenData/EventNgisXML"
-CULTURE_API = "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=all"
-EXHIBIT_API = "https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=6"
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; KaohsiungEventBot/1.0)"}
-
-def clean(x):
-    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", str(x or "")))).strip()
-
-def get(row, *keys):
-    d = {str(k).lower(): v for k, v in row.items()}
-    return next((d[k.lower()] for k in keys if d.get(k.lower()) not in (None, "")), "")
-
-def dt(x):
-    s = str(x or "")
-    m = re.search(r"(20\d{2})[-/.年]?(\d{1,2})[-/.月]?(\d{1,2})", s)
-    if not m:
-        return ""
-    try:
-        return date(int(m.group(1)), int(m.group(2)), int(m.group(3))).isoformat()
-    except ValueError:
-        return ""
-
-def walk(x):
-    if isinstance(x, dict):
-        yield x
-        for v in x.values():
-            yield from walk(v)
-    elif isinstance(x, list):
-        for v in x:
-            yield from walk(v)
-
-def rows_of(p):
-    if isinstance(p, list):
-        return p
-    if isinstance(p, dict):
-        for k in ("data", "Data", "result", "results", "items", "records"):
-            if isinstance(p.get(k), list):
-                return p[k]
-    return list(walk(p))
-
-def event(name, start, end, place, address, price, desc, url, source, category=""):
-    name = clean(name)
-    if not name:
-        return None
-    s, e = dt(start), dt(end) or dt(start)
-    if e and e < date.today().isoformat():
-        return None
-    raw = f"{name} {desc}".lower()
-    if not category:
-        for label, words in [
-            ("動漫／同人活動", ["動漫", "同人", "acg", "cosplay"]),
-            ("快閃店", ["快閃", "pop up", "popup"]),
-            ("展覽", ["展覽", "特展", "美術展", "博覽會"]),
-            ("市集／夜市", ["市集", "夜市"]),
-            ("演唱會／音樂", ["演唱會", "音樂會", "音樂祭"]),
-            ("親子／家庭活動", ["親子", "兒童", "家庭"]),
-            ("講座／論壇", ["講座", "論壇", "研討會", "座談會"]),
-            ("運動／賽事", ["路跑", "馬拉松", "球賽", "籃球", "足球", "棒球", "賽事"]),
-            ("節慶／大型活動", ["嘉年華", "燈會", "節慶", "文化季", "藝術季", "跨年"]),
-            ("藝文／表演", ["表演", "戲劇", "藝文", "劇場"])
-        ]:
-            if any(w in raw for w in words):
-                category = label
-                break
-    item = {
-        "name": name, "start": s, "end": e,
-        "place": clean(place) or "詳見公告",
-        "address": clean(address),
-        "price": clean(price) or "請以公告為準",
-        "description": clean(desc)[:600],
-        "url": url if str(url).startswith("http") else "",
-        "source": source,
-        "type": category or "其他活動"
-    }
-    key = "|".join([
-        re.sub(r"\s+", "", name).lower(), s,
-        re.sub(r"\s+", "", item["place"]).lower()
-    ])
-    item["id"] = hashlib.sha256(key.encode()).hexdigest()[:20]
-    return item
-
-def fetch_all():
-    out, errors = [], []
-    try:
+def send(webhook,title,rows):
+    lines=[title+'（活動日期及場次以官方公告為準）']
+    for e in rows[:15]:lines.append(f"• {e['title']}｜{e.get('date_text','')}｜{e.get('venue_name','')}")
+    if len(rows)>15:lines.append(f'另有 {len(rows)-15} 筆，請至網站查詢。')
+    content='\n'.join(lines)
+    r=requests.post(webhook,json={'content':content[:1900],'allowed_mentions':{'parse':[]}},timeout=20);r.raise_for_status()
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--previous',type=Path);p.add_argument('--daily',action='store_true');p.add_argument('--send',action='store_true');p.add_argument('--publish',action='store_true');a=p.parse_args();s=read(DATA/'snapshot.json')
+    if a.publish:
+        try:print('Supabase 快照已更新' if publish(s) else 'Supabase 未設定，使用 JSON')
+        except Exception as e:print('Supabase 更新失敗，保留 JSON：',type(e).__name__)
+    if not a.send:return
+    if not s['report'].get('core_fresh'):print('核心資料為備援，跳過通知');return
+    webhook=config('DISCORD_WEBHOOK_URL')
+    if not webhook:print('未設定 Discord webhook');return
+    today=datetime.now(timezone(timedelta(hours=8))).date().isoformat();ck={e['source_key'] for e in s['candidate_events']}
+    active=[e for e in s['events'] if e['source_key'] not in ck and str(e.get('end_at') or '')[:10]>=today and e.get('official_url')]
+    if a.previous and a.previous.exists():
+        prev=read(a.previous);old={e['source_key'] for e in prev['events']};new=[e for e in active if e['source_key'] not in old]
+        if new:send(webhook,'高雄新活動通知',new)
+    if a.daily:
+        def today_match(e):
+            slots=s['sessions'].get(e['source_key'],[])
+            if slots:return any(str(v.get('time','')).replace('/','-')[:10]<=today<=str(v.get('endTime') or v.get('time','')).replace('/','-')[:10] for v in slots)
+            return str(e.get('start_at') or '9999')[:10]<=today
+        rows=[e for e in active if today_match(e)]
+        send(webhook,'今日活動整理（可能符合）',rows)
+if __name__=='__main__':main()

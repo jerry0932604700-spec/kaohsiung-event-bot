@@ -1,0 +1,21 @@
+{
+  "as_of": "2026-12-07",
+  "base": 512,
+  "base_active": 342,
+  "added_candidates": 26,
+  "added_active_candidates": 16,
+  "total": 538,
+  "active_including_candidates": 358,
+  "pending": 19,
+  "excluded": 2,
+  "exact_duplicates": 0,
+  "original_sessions": 994,
+  "active_candidate_categories": {
+    "其他活動": 3,
+    "品牌快閃活動": 2,
+    "期間限定展售與主題活動": 1,
+    "市集": 7,
+    "動漫活動": 1,
+    "展覽": 2
+  }
+}
