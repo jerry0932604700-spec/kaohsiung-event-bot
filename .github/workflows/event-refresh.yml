@@ -1,14 +1,8 @@
 name: 高雄活動雲端更新
 on:
   workflow_dispatch:
-    inputs:
-      daily:
-        description: '同時測試每日活動整理（需啟用 Discord）'
-        type: boolean
-        default: false
   schedule:
     - cron: '15,45 * * * *'
-    - cron: '0 1 * * *'
 permissions:
   contents: write
 concurrency:
@@ -34,13 +28,10 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           ENABLE_SUPABASE: ${{ vars.ENABLE_SUPABASE }}
           ENABLE_DISCORD: ${{ vars.ENABLE_DISCORD }}
-          SCHEDULE: ${{ github.event.schedule }}
-          MANUAL_DAILY: ${{ inputs.daily }}
         run: |
           args=()
           if [[ "$ENABLE_SUPABASE" == 'true' ]]; then args+=(--publish); fi
           if [[ "$ENABLE_DISCORD" == 'true' ]]; then args+=(--send); fi
-          if [[ "$SCHEDULE" == '0 1 * * *' || "$MANUAL_DAILY" == 'true' ]]; then args+=(--daily); fi
           python cloud_cycle.py "${args[@]}"
           python refresh.py --check
       - name: Save public JSON backup
