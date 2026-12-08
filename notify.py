@@ -4,13 +4,13 @@ from pathlib import Path
 from datetime import datetime,timezone,timedelta
 from integrations import config,publish
 from refresh import read,DATA
+from discord_layout import build_payloads, send_pages, LIMITS
 
 def send(webhook,title,rows):
-    lines=[title+'（活動日期及場次以官方公告為準）']
-    for e in rows[:15]:lines.append(f"• {e['title']}｜{e.get('date_text','')}｜{e.get('venue_name','')}")
-    if len(rows)>15:lines.append(f'另有 {len(rows)-15} 筆，請至網站查詢。')
-    content='\n'.join(lines)
-    r=requests.post(webhook,json={'content':content[:1900],'allowed_mentions':{'parse':[]}},timeout=20);r.raise_for_status()
+    kind='daily' if '今日' in title else 'new'
+    pages=build_payloads(rows,kind=kind)
+    print(f'符合 {len(rows)} 筆；展示 {min(len(rows),LIMITS[kind])} 筆；共 {len(pages)} 頁')
+    send_pages(webhook,pages)
 def main():
     p=argparse.ArgumentParser();p.add_argument('--previous',type=Path);p.add_argument('--daily',action='store_true');p.add_argument('--send',action='store_true');p.add_argument('--publish',action='store_true');a=p.parse_args();s=read(DATA/'snapshot.json')
     if a.publish:

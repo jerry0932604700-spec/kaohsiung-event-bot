@@ -1,12 +1,19 @@
-高雄活動情報站｜雲端部署整合版（待 GitHub Actions 與 Streamlit Cloud 驗收）
+高雄活動情報站｜Discord 今日／未來各30筆版
 
-本包包含已在使用者本機通過測試的整合程式、AI 查詢修正版、Supabase 新式金鑰修正與通知測試，以及新的雲端流程。初始快照為 2026-12-07 的 538 筆活動、994 場次、26 筆候選；雲端已上傳的快照不需重建。
+本版可直接取代先前 Discord 美化或完整展示修正包。前提：已安裝獨立每日通知排程（event-daily.yml），且活動更新排程不再觸發每日整理。
 
-1. 解壓到新資料夾，保留目前能正常執行的資料夾。不要複製任何真實 secrets.toml 到 GitHub；本包只含空白範本。已曝光的 Supabase secret key 必須撤銷，使用新 key。
-2. GitHub 原專案先 Code > Download ZIP 備份，再 Actions > 舊通知 workflow > ... > Disable workflow。舊的執行中工作也要取消或確認已結束。不要刪除 Supabase 表、不要重跑 setup_supabase.py。
-3. 將本包根目錄的 Python、requirements.txt、README.txt、SQL、.gitignore、data 及 .streamlit/secrets.toml.example 上傳至原 repo 根目錄；確認 .github/workflows/event-refresh.yml 存在（若瀏覽器無法上傳隱藏資料夾，使用 Add file > Create new file 並填完整路徑，貼入本包 YAML）。不要上傳 ZIP 本身、真實金鑰或本機備份。若舊 requirements 或 workflow 同名，覆蓋；舊排程保持停用。
-4. Settings > Secrets and variables > Actions > Secrets：建立/更新 SUPABASE_URL、SUPABASE_READ_KEY（publishable）、SUPABASE_SERVICE_ROLE_KEY（新 secret）、DISCORD_WEBHOOK_URL。Variables：ENABLE_SUPABASE=true、ENABLE_DISCORD=false、ENABLE_SCHEDULE=false。若所有變數先設 false，手動測試只抓取與驗證，不發布。
-5. Actions > 高雄活動雲端更新 > Run workflow。先驗證 Supabase 發布及 JSON 備份 commit 成功。工作流需允許 contents:write；若 git push 被分支保護拒絕，查看日誌，不要任意解除安全政策。確認成功後 ENABLE_DISCORD=true，再手動 Run workflow 勾 daily 測試。確認後 ENABLE_SCHEDULE=true。每小時 15、45 分更新，台灣時間09:00另執行每日整理。排程不保證準時。私人 repo 注意 Actions 用量與費用。
-6. Streamlit Cloud 舊網站保持原 repo/branch/app.py。Secrets 只設定 GEMINI_API_KEY、GEMINI_MODEL、SUPABASE_URL、SUPABASE_READ_KEY，不設定後端寫入金鑰與 webhook。重新部署或 reboot，確認 Supabase 快照及 AI 查詢。前端 300 秒快取，需重跑或按重新讀取資料快照；非持續瀏覽器刷新。
-7. 本機可用 python -m pip install -r requirements.txt、python -m streamlit run app.py、python refresh.py --check。原本本機 secrets.toml 保留在原資料夾，不用再次申請 key。測試通知 python test_new_notification.py --send（明確標示模擬）。
-8. 雲端流程先讀 Supabase 前次快照、完整更新、驗證、發布並讀回，再依前次資料比對通知；核心更新失敗不發布。成功後提交公開 JSON 備份。Discord 與 DB 非交易式整合，若發布後通知或備份失敗，可能漏發，需查 Actions 日誌；非持久通知佇列。候選資料仍待核對，不推送 Discord。夢時代與個別週末市集日期仍有解析限制，並非全高雄活動完整清單。免費雲端有休眠、配額及排程延遲限制。
+每日早晨同一批次分成今日活動（最多30筆，優先即將結束）與未來活動（最多30筆，優先開始日期最近）。未來活動定義為明天起尚未開始且日期有效的活動，不包括已開始的長期活動；今日仍使用原本日期及場次篩選。兩區皆排除新增待核對候選資料、缺官方連結資料。新發現活動即時通知獨立，每批也最多30筆，既有新增比對規則不變。先排序選取，再依主要分類分組；區內連續編號及自動分頁。超出上限會顯示實際符合數、展示數及未列出數，資料庫與網站不刪除任何資料。新活動通知超過30筆的未列出活動不會自動延後補送。
+
+安裝：備份舊檔，將 ENABLE_SCHEDULE 暫改 false，確認舊工作已結束。將本包四個 Python 檔一起上傳至 GitHub main 根目錄（app.py 同層），亦可覆蓋本機專案同名檔案。保留 .streamlit/secrets.toml，不要上傳真實金鑰。無需修改排程、API Key、Supabase 或 Streamlit 設定。
+
+本機唯讀預覽：python test_discord_layout.py
+測試今日卡片：python test_discord_layout.py --kind daily --send
+測試未來卡片：python test_discord_layout.py --kind future --send
+測試兩區：python test_discord_layout.py --send
+測試新增卡片：python test_discord_layout.py --kind new --send
+測試以核心快照日期為準；新增版型使用未來活動模擬而非真正新增。測試不寫資料庫、不占每日名額，但 --send 會發 Discord 測試卡片。
+GitHub Actions 的「高雄每日活動整理」手動 Run workflow 仍為唯讀預覽。測試通過後恢復 ENABLE_SCHEDULE=true，另外兩個 ENABLE 開關維持 true。
+
+每日正式通知保留 09:00–09:59 時段、09:02 起備援觸發、同日一批防重、逐頁發送及 429 重試。若發送中斷、結果不明、超時或工作中斷，可能只收到部分頁面；不自動重送整批。GitHub 排程仍可能延遲或遺漏。
+
+離線驗證：Python 語法、0/1/29/30/31/538 筆邊界測試、三種通知上限、連續編號、Discord Embed 長度限制、兩區不重複。2026/12/07 初始快照：今日23筆全列（4頁），未來253筆取30（3頁），合計53筆7頁。實際正式 Webhook 發送未驗證。
